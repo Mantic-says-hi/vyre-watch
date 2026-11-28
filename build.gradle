@@ -1,0 +1,46 @@
+plugins {
+	id 'java'
+}
+
+repositories {
+	mavenLocal()
+	maven {
+		url = 'https://repo.runelite.net'
+	}
+	mavenCentral()
+}
+
+//Override with -PruneLiteVersion=1.13.3-SNAPSHOT (or a local gradle.properties) to test against a RuneLite source build
+def runeLiteVersion = findProperty('runeLiteVersion') ?: 'latest.release'
+
+dependencies {
+	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
+
+	compileOnly 'org.projectlombok:lombok:1.18.36'
+	annotationProcessor 'org.projectlombok:lombok:1.18.36'
+
+	testImplementation 'junit:junit:4.12'
+	testImplementation group: 'net.runelite', name:'client', version: runeLiteVersion
+	testImplementation group: 'net.runelite', name:'jshell', version: runeLiteVersion
+}
+
+group = 'com.vyrewatch'
+version = '1.0.0'
+sourceCompatibility = '11'
+
+tasks.withType(JavaCompile) {
+	options.encoding = 'UTF-8'
+}
+
+tasks.register('run', JavaExec) {
+	group = 'application'
+	description = 'Runs RuneLite with this plugin loaded via the test launcher.'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.vyrewatch.VyreWatchPluginTest'
+	jvmArgs = ['-ea', '-Xmx1g']
+	args = ['--developer-mode', '--debug']
+	//-PdebugPort=5005 starts the client with a debugger port that IntelliJ can attach to
+	if (project.hasProperty('debugPort')) {
+		jvmArgs += "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=localhost:${project.property('debugPort')}"
+	}
+}
